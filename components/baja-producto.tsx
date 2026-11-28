@@ -1,4 +1,7 @@
 "use client"; import { useRouter } from "next/navigation"; import { toast } from "sonner"; import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+// RF-P3 baja lógica; confirmación de acción irreversible (sección 8)
 export function BajaProducto({ id, activo }: { id: number; activo: boolean }){ const router=useRouter();
   async function toggle(){ const res=await fetch("/api/productos/"+id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({activo:!activo})}); if(!res.ok){const b=await res.json();toast.error(b?.error?.message??"Error.");return;} toast.success(activo?"Producto dado de baja.":"Producto reactivado."); router.refresh(); }
-  return <Button variant={activo?"destructive":"outline"} onClick={toggle}>{activo?"Dar de baja":"Reactivar"}</Button>; }
+  if(!activo) return <Button variant="outline" onClick={toggle}>Reactivar</Button>;
+  return (<AlertDialog><AlertDialogTrigger asChild><Button variant="destructive">Dar de baja</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>¿Dar de baja el producto?</AlertDialogTitle><AlertDialogDescription>Queda inactivo y deja de ofrecerse en ventas; conserva su historial. Podés reactivarlo.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={toggle}>Dar de baja</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>); }
