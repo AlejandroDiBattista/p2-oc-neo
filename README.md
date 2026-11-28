@@ -156,7 +156,7 @@ Además de la **API REST**, toda la funcionalidad se expone como un **servidor M
 pnpm run mcp        # tsx mcp-server.ts  (stdio)
 ```
 
-- **24 tools** (productos, categorías, stock/movimientos, clientes, cuenta corriente, pagos, facturas, anulación, tablero, usuarios) que mapean 1:1 a los servicios.
+- **26 tools** (productos, categorías, stock/movimientos, clientes, cuenta corriente, pagos, facturas, anulación, tablero, usuarios) que mapean 1:1 a los servicios.
 - Cada tool reenvía `data` **sin validar**; el servicio valida con **Zod**, verifica **permiso por rol** y devuelve `{error:{code,message,details}}` (`isError:true`) con los **mismos códigos** §11.8.
 - **Usuario**: se resuelve contra la DB en cada llamada; `MCP_USER_EMAIL` (def. `admin@ferreteria.test`); usuario inactivo -> `401`. Las tools marcadas `(admin)` exigen rol `admin`.
 - **Seguridad**: el transporte stdio es un proceso local de confianza; si se expone por red, agregar autenticación en el transporte MCP. **No se duplican reglas**.
