@@ -13,16 +13,33 @@ function LoginForm() {
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({}); const [submitting, setSubmitting] = useState(false);
 
+  // Usuarios de prueba (seed). Acceso rápido para demos.
+  const TEST_USERS = {
+    admin: { email: "admin@ferreteria.test", password: "admin1234", label: "Entrar como Administrador" },
+    vendedor: { email: "vendedor@ferreteria.test", password: "vendedor1234", label: "Entrar como Vendedor" },
+  } as const;
+
+  async function loginCon(emailVal: string, passwordVal: string) {
+    setSubmitting(true); setErrors({});
+    const res = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: emailVal, password: passwordVal }) });
+    setSubmitting(false);
+    if (!res.ok) { const b = await res.json().catch(() => ({})); toast.error(b?.error?.message ?? "Credenciales inválidas."); setErrors({ password: "Credenciales inválidas." }); return; }
+    router.push(sp.get("next") || "/"); router.refresh();
+  }
+
+  function quickLogin(role: keyof typeof TEST_USERS) {
+    const u = TEST_USERS[role];
+    setEmail(u.email); setPassword(u.password);
+    void loginCon(u.email, u.password);
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault(); setSubmitting(true); setErrors({});
     const errs: Record<string, string> = {};
     if (!email.includes("@")) errs.email = "Email inválido.";
     if (!password) errs.password = "Es obligatorio.";
     if (Object.keys(errs).length) { setErrors(errs); setSubmitting(false); return; }
-    const res = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
-    setSubmitting(false);
-    if (!res.ok) { const b = await res.json().catch(() => ({})); toast.error(b?.error?.message ?? "Credenciales inválidas."); setErrors({ password: "Credenciales inválidas." }); return; }
-    router.push(sp.get("next") || "/"); router.refresh();
+    await loginCon(email, password);
   }
 
   return (<div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
@@ -34,6 +51,13 @@ function LoginForm() {
           <div className="space-y-1"><Label htmlFor="password">Contraseña</Label><Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!errors.password} />{errors.password ? <p className="text-sm text-destructive">{errors.password}</p> : null}</div>
           <Button type="submit" className="w-full" disabled={submitting}>{submitting ? "Ingresando…" : "Ingresar"}</Button>
         </form>
+        <div className="mt-3 space-y-2">
+          <p className="text-center text-xs text-muted-foreground">Acceso rápido (usuarios de prueba)</p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Button type="button" variant="outline" disabled={submitting} onClick={() => quickLogin("admin")}>{TEST_USERS.admin.label}</Button>
+            <Button type="button" variant="outline" disabled={submitting} onClick={() => quickLogin("vendedor")}>{TEST_USERS.vendedor.label}</Button>
+          </div>
+        </div>
       </CardContent>
     </Card>
   </div>);
