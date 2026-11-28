@@ -1,0 +1,2 @@
+import { requirePageUser } from "@/lib/page-auth"; import { listarCategorias } from "@/lib/services/categorias"; import { PageHeader } from "@/components/ui-kit"; import { CategoriasManager } from "@/components/categorias-manager";
+export default async function CategoriasPage(){ const user=await requirePageUser(); const cats=await listarCategorias(user); return (<><PageHeader title="Categorías" /><CategoriasManager categorias={cats} esAdmin={user.rol==="admin"} /></>); }

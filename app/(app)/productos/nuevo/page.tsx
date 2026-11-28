@@ -1,0 +1,2 @@
+import { requirePageAdmin } from "@/lib/page-auth"; import { listarCategorias } from "@/lib/services/categorias"; import { PageHeader } from "@/components/ui-kit"; import { ProductoForm } from "@/components/producto-form";
+export default async function NuevoProducto(){ const user=await requirePageAdmin(); const cats=await listarCategorias(user); return (<><PageHeader title="Nuevo producto" /><ProductoForm categorias={cats} /></>); }
