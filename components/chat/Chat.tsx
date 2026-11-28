@@ -55,14 +55,10 @@ export function Chat() {
 }
 
 function renderPart(part: any, role: string, i: number) {
+  // Mostrar SOLO el resultado final. No volcar cada tool-call ni cada entidad usada para calcular.
   if (part.type === "text") return <p key={i} className="whitespace-pre-wrap">{part.text}</p>;
-  if (isToolUIPart(part)) {
-    const name = (part as any).toolName ?? part.type.replace(/^tool-/, "");
-    const output = part.output;
-    if (part.state === "output-error") return <p key={i} className="text-sm text-destructive">⚠ {name}: {part.errorText ?? "error"}</p>;
-    if (output === undefined) return <p key={i} className="text-xs text-muted-foreground">… {name}</p>;
-    return <div key={i}>{renderTool(name, unwrapMcp(output))}</div>;
-  }
+  // Las tool parts NO se renderizan; se usan solo para sincronizar entidades (ver useEffect) + mostrar errores.
+  if (isToolUIPart(part) && part.state === "output-error") return <p key={i} className="text-sm text-destructive">⚠ {(part as any).toolName ?? part.type.replace(/^tool-/, "")}: {part.errorText ?? "error"}</p>;
   return null;
 }
 
