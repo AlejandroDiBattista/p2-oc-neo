@@ -35,7 +35,7 @@ export function Chat() {
 
   function onSubmit(e: React.FormEvent) { e.preventDefault(); const text = input.trim(); if (!text || busy) return; sendMessage({ text }); setInput(""); }
 
-  return (<div className="flex h-[calc(100vh-9rem)] flex-col">
+  return (<div className="flex h-full flex-col">
     <Card className="flex flex-1 flex-col overflow-hidden"><CardContent className="flex-1 overflow-hidden p-0">
       <ScrollArea className="h-full"><div ref={scrollRef} className="space-y-3 p-4">
         {messages.length === 0 ? <p className="text-sm text-muted-foreground">Preguntale lo que quieras: "¿qué productos están bajo mínimo?", "emití una venta…", "saldo de Mariana", "mostrame el tablero". Usa todas las funciones vía MCP.</p> : null}
