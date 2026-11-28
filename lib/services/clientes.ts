@@ -133,7 +133,7 @@ export async function listarClientes(user: AuthUser, p: ListarClientesParams) {
   if (p.conDeuda) {
     // totalAdeudado: suma de saldos positivos (RF-C6, 11.5)
     const debtRows = await db.select({ totalAdeudado: sql<number>`COALESCE(SUM(saldo),0)` })
-      .from(sql`(SELECT ${saldoExpr} AS saldo FROM clientes WHERE ${saldoExpr} > 0)`);
+      .from(sql`(SELECT ${saldoExpr} AS saldo FROM clientes ${where ? sql`WHERE ${where}` : sql``})`);
     return { ...base, totalAdeudado: Number(debtRows[0]?.totalAdeudado ?? 0) };
   }
   return base;

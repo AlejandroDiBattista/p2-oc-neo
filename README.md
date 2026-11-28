@@ -132,3 +132,16 @@ drizzle/            migraciones
 
 ## Integrantes
 Equipo P2-OC-Neo. Cada integrante puede explicar y modificar cualquier parte (ver sección 10.8).
+
+
+---
+
+## Publicado
+- **Repositorio GitHub:** https://github.com/AlejandroDiBattista/p2-oc-neo
+- **App en Vercel:** https://p2-oc-2uyhr91v0-alejandrodibattistas-projects.vercel.app
+
+**Conectar Turso (producción):** la app en Vercel queda publicada; para una base de datos alojada con datos de prueba:
+1. Aceptar los términos de **Turso Cloud** en el marketplace de Vercel (o `turso auth login`) y crear la DB libSQL.
+2. Definir en Vercel `DATABASE_URL=libsql://...` + `DATABASE_AUTH_TOKEN=...` + `SESSION_SECRET`.
+3. `pnpm run db:migrate && pnpm run db:seed` contra esa `DATABASE_URL`.
+4. Redeploy. En local sin Turso se usa **SQLite** (`file:local.db`).
