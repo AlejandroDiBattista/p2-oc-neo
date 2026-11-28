@@ -2,7 +2,7 @@
 import { useState } from "react"; import { useRouter } from "next/navigation"; import { toast } from "sonner";
 import { Button } from "@/components/ui/button"; import { Input } from "@/components/ui/input"; import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { productoCreateSchema, productoUpdateSchema } from "@/lib/schemas";
+import { productoCreateSchema, productoUpdateSchema } from "@/lib/schemas"; import { crearProductoAction, actualizarProductoAction } from "@/app/actions";
 
 type Cat = { id: number; nombre: string };
 type Init = { id?: number; codigo?: string; descripcion?: string; categoriaId?: number; precio?: number; stockMinimo?: number; stockInicial?: number };
@@ -18,10 +18,9 @@ export function ProductoForm({ categorias, init, editar }: { categorias: Cat[]; 
     const schema = editar ? productoUpdateSchema : productoCreateSchema;
     const parsed = schema.safeParse(editar ? payload : payload);
     if (!parsed.success) { const errs: Record<string, string> = {}; for (const i of parsed.error.issues) errs[i.path.join(".") || "root"] = i.message; setErrors(errs); setSaving(false); return; }
-    const url = editar ? "/api/productos/" + init!.id : "/api/productos"; const method = editar ? "PATCH" : "POST";
-    const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed.data) });
-    const b = await res.json(); setSaving(false);
-    if (!res.ok) { const errs: Record<string, string> = {}; if (Array.isArray(b?.error?.details)) for (const d of b.error.details) errs[d.campo] = d.mensaje; setErrors(errs); toast.error(b?.error?.message ?? "Error."); return; }
+    const r = editar ? await actualizarProductoAction({ id: init!.id!, data: parsed.data }) : await crearProductoAction(parsed.data);
+    setSaving(false);
+    if (!r.ok) { const errs: Record<string, string> = {}; if (Array.isArray(r.error.details)) for (const d of (r.error.details as {campo:string;mensaje:string}[])) errs[d.campo] = d.mensaje; setErrors(errs); toast.error(r.error.message); return; }
     toast.success(editar ? "Producto actualizado." : "Producto creado."); router.push("/productos"); router.refresh();
   }
 
