@@ -145,3 +145,23 @@ Equipo P2-OC-Neo. Cada integrante puede explicar y modificar cualquier parte (ve
 2. Definir en Vercel `DATABASE_URL=libsql://...` + `DATABASE_AUTH_TOKEN=...` + `SESSION_SECRET`.
 3. `pnpm run db:migrate && pnpm run db:seed` contra esa `DATABASE_URL`.
 4. Redeploy. En local sin Turso se usa **SQLite** (`file:local.db`).
+
+
+---
+
+## Exposición como MCP (Model Context Protocol)
+Además de la **API REST**, toda la funcionalidad se expone como un **servidor MCP** (stdio), **otro adaptador fino** que llama a los **mismos servicios** (sección 10: las reglas viven en `lib/services`, no en el transporte).
+
+```bash
+pnpm run mcp        # tsx mcp-server.ts  (stdio)
+```
+
+- **24 tools** (productos, categorías, stock/movimientos, clientes, cuenta corriente, pagos, facturas, anulación, tablero, usuarios) que mapean 1:1 a los servicios.
+- Cada tool reenvía `data` **sin validar**; el servicio valida con **Zod**, verifica **permiso por rol** y devuelve `{error:{code,message,details}}` (`isError:true`) con los **mismos códigos** §11.8.
+- **Usuario**: se resuelve contra la DB en cada llamada; `MCP_USER_EMAIL` (def. `admin@ferreteria.test`); usuario inactivo -> `401`. Las tools marcadas `(admin)` exigen rol `admin`.
+- **Seguridad**: el transporte stdio es un proceso local de confianza; si se expone por red, agregar autenticación en el transporte MCP. **No se duplican reglas**.
+
+Conexión típica (cliente MCP):
+```json
+{ "mcpServers": { "gestion-comercial": { "command": "pnpm", "args": ["run", "mcp"], "env": { "DATABASE_URL": "file:local.db", "MCP_USER_EMAIL": "admin@ferreteria.test" } } } }
+```
