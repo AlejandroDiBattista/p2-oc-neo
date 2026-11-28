@@ -3,6 +3,7 @@ import { openai } from "@ai-sdk/openai";
 import { createMCPClient } from "@ai-sdk/mcp";
 import { StdioMCPTransport } from "@ai-sdk/mcp/mcp-stdio";
 import { requireUser } from "@/lib/auth";
+import { arDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -35,8 +36,9 @@ export async function POST(req: Request) {
   try {
     const tools = await mcp.tools();
     const result = streamText({
-      model: openai(process.env.CHAT_MODEL ?? "gpt-4o-mini"),
-      system: SYSTEM,
+      model: openai(process.env.CHAT_MODEL ?? "gpt-6.2-sol"),
+      system: `${SYSTEM}
+Hoy en Argentina es ${arDate(Date.now())}. Para el total de ventas del mes actual o de hoy, usa la herramienta tablero y su importe del período correspondiente. Para una consulta de totales, devuelve el resultado sin enumerar las facturas.`,
       messages: await convertToModelMessages(messages),
       tools,
       stopWhen: stepCountIs(10),

@@ -1,12 +1,12 @@
 "use client";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { money, arDateTime } from "@/lib/format";
-import { useEntity, upsertEntity, getEntity, ENTITY_EVENT, type EntityType } from "@/lib/entity-store";
+import { useEntity, upsertEntity, getEntity, find, ENTITY_EVENT, type EntityType, setCollection, addToCollection, getCollection } from "@/lib/entity-store";
 import { useState, useEffect, type ReactNode } from "react";
 
 function useSynced<T>(type: EntityType, id: string | number, value: T): T {
-  // primera vez registra; luego lee del store sincronizado
   const stored = useEntity<T>(type, id, value);
   return stored ?? value;
 }
@@ -55,7 +55,6 @@ export function TableroCard({ t }: { t: any }) { return (<Card className="my-2">
 
 const MUTATING = new Set(["crear_producto","actualizar_producto","registrar_movimiento_stock","crear_categoria","actualizar_categoria","crear_cliente","actualizar_cliente","registrar_pago","crear_factura","anular_factura","crear_usuario","actualizar_usuario","reset_password"]);
 
-// Unwrap de MCP: el output llega como { content: [{ type: "text", text: JSON }] }.
 export function unwrapMcp(out: any): any {
   if (out == null) return out;
   if (Array.isArray(out.content)) {
@@ -65,33 +64,91 @@ export function unwrapMcp(out: any): any {
   return out;
 }
 
-// Registra entidades en el store sincronizado + devuelve info de mutación.
 export function syncFromTool(toolName: string, outputRaw: any) {
   const output = unwrapMcp(outputRaw);
-  const put = (type: EntityType, v: any) => { if (v && (v.id != null)) upsertEntity(type, v.id, v); };
+  const put = (type: EntityType, v: any) => { if (v && (v.id != null)) { upsertEntity(type, v.id, v); addToCollection(type, v.id); } };
   if (output == null) return MUTATING.has(toolName);
-  if (Array.isArray(output)) { /* listas */ }
-  if (toolName.includes("producto") || toolName === "listar_productos") { const arr = output.data ?? output; (Array.isArray(arr) ? arr : [arr]).forEach((x: any) => put("producto", x)); }
-  if (toolName.includes("cliente") || toolName === "listar_clientes") { const arr = output.data ?? output; (Array.isArray(arr) ? arr : [arr]).forEach((x: any) => put("cliente", x)); }
+  if (toolName.includes("producto") || toolName === "listar_productos") { const arr = output.data ?? output; (Array.isArray(arr) ? arr : [arr]).forEach((x: any) => put("producto", x)); setCollection("producto", (Array.isArray(arr) ? arr : [arr]).map((x:any)=>x.id).filter(Boolean)); }
+  if (toolName.includes("cliente") || toolName === "listar_clientes") { const arr = output.data ?? output; (Array.isArray(arr) ? arr : [arr]).forEach((x: any) => put("cliente", x)); setCollection("cliente", (Array.isArray(arr) ? arr : [arr]).map((x:any)=>x.id).filter(Boolean)); }
   if (toolName === "crear_factura" || toolName === "obtener_factura" || toolName === "anular_factura") put("factura", output);
-  if (toolName === "listar_facturas") (output.data ?? []).forEach((x: any) => put("factura", x));
+  if (toolName === "listar_facturas") { const arr = output.data ?? []; arr.forEach((x: any) => put("factura", x)); setCollection("factura", arr.map((x:any)=>x.id).filter(Boolean)); }
   if (toolName === "registrar_pago" || toolName === "obtener_pago") put("pago", output);
   if (toolName === "registrar_movimiento_stock") put("movimiento_stock", output);
-  if (toolName === "listar_movimientos_stock") (output.data ?? []).forEach((x: any) => put("movimiento_stock", x));
+  if (toolName === "listar_movimientos_stock") { const arr = output.data ?? []; arr.forEach((x: any) => put("movimiento_stock", x)); setCollection("movimiento_stock", arr.map((x:any)=>x.id).filter(Boolean)); }
   if (toolName === "cuenta_corriente") { /* movimientos anidados */ }
   if (toolName === "tablero") upsertEntity("tablero", "main", output);
   return MUTATING.has(toolName);
 }
-export { ENTITY_EVENT };
+export { ENTITY_EVENT, getCollection };
 
+const CODIGO_PRODUCTO = new RegExp("\\b[A-Z]{2}-\\d{3}\\b", "g");
+const NUMERO_FACTURA = new RegExp("\\b\\d{4}-\\d{8}\\b", "g");
+const NUMERO_RECIBO = new RegExp("\\bR\\s?\\d{4}-\\d{8}\\b", "g");
 
-// Entidad rica sincronizada: re-fetch REST + escucha 'entity-updated' + store; misma fuente que la interfaz.
+export type Mention = { type: EntityType; id: number | string; label: string };
+
+export function extractMentions(text: string): Mention[] {
+  const mentions: Mention[] = [];
+  const seen = new Set<string>();
+  const add = (type: EntityType, id: number | string, label: string) => {
+    const key = type + ":" + id;
+    if (seen.has(key)) return;
+    const v = getEntity(type, typeof id === "number" ? id : Number(id));
+    if (!v) return;
+    seen.add(key);
+    mentions.push({ type, id, label });
+  };
+  for (const m of text.matchAll(CODIGO_PRODUCTO)) {
+    const codigo = m[0];
+    const ps = (find("producto", (v: any) => v.codigo === codigo) as any[]);
+    if (ps[0]) add("producto", ps[0].id, ps[0].descripcion);
+  }
+  for (const m of text.matchAll(NUMERO_FACTURA)) {
+    const fs = (find("factura", (v: any) => v.numeroFormateado === m[0]) as any[]);
+    if (fs[0]) add("factura", fs[0].id, fs[0].numeroFormateado);
+  }
+  for (const m of text.matchAll(NUMERO_RECIBO)) {
+    const ps = (find("pago", (v: any) => v.numeroRecibo === m[0]) as any[]);
+    if (ps[0]) add("pago", ps[0].id, ps[0].numeroRecibo);
+  }
+  return mentions;
+}
+
+export function MentionedEntity({ mention }: { mention: Mention }) {
+  switch (mention.type) {
+    case "producto": return <ProductoCard p={{ id: mention.id }} />;
+    case "factura": return <FacturaCard f={{ id: mention.id }} />;
+    case "cliente": return <ClienteCard c={{ id: mention.id }} />;
+    case "pago": return <PagoCard p={{ id: mention.id }} />;
+    case "movimiento_stock": return <MovimientoStockCard m={{ id: mention.id }} />;
+    default: return null;
+  }
+}
+
+export function EntityCollection({ type, ids, label }: { type: EntityType; ids: number[]; label?: string }) {
+  const renderOne = (id: number) => {
+    switch (type) {
+      case "producto": return <ProductoCard key={id} p={{ id }} />;
+      case "cliente": return <ClienteCard key={id} c={{ id }} />;
+      case "factura": return <FacturaCard key={id} f={{ id }} />;
+      case "pago": return <PagoCard key={id} p={{ id }} />;
+      case "movimiento_stock": return <MovimientoStockCard key={id} m={{ id }} />;
+      default: return null;
+    }
+  };
+  return (
+    <div className="my-3">
+      {label && <p className="text-xs font-semibold text-muted-foreground mb-2">{label}</p>}
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{ids.map(renderOne)}</div>
+    </div>
+  );
+}
+
 export function SyncedEntity({ type, id, apiPath, render, fallback }: { type: EntityType; id: string | number; apiPath: string; render: (v: any) => ReactNode; fallback: any }) {
   const [v, setV] = useState<any>(() => getEntity(type, id) ?? fallback);
-  const refresh = async () => { try { const r = await fetch(apiPath); if (r.ok) { const j = await r.json(); setV(j); upsertEntity(type, id, j); } } catch { /* mantener último estado */ } };
-  useEffect(() => { setV(getEntity(type, id) ?? fallback); void refresh(); }, [id, apiPath]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const h = (ev: Event) => { const d = (ev as CustomEvent).detail; if (!d || (d.type === type && String(d.id) === String(id))) void refresh(); }; window.addEventListener(ENTITY_EVENT, h); return () => window.removeEventListener(ENTITY_EVENT, h); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  // suscribir al store
-  useEffect(() => { const cur = getEntity(type, id); if (cur) setV(cur); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
+  const refresh = async () => { try { const r = await fetch(apiPath); if (r.ok) { const j = await r.json(); setV(j); upsertEntity(type, id, j); } } catch { } };
+  useEffect(() => { setV(getEntity(type, id) ?? fallback); void refresh(); }, [id, apiPath]);
+  useEffect(() => { const h = (ev: Event) => { const d = (ev as CustomEvent).detail; if (!d || (d.type === type && String(d.id) === String(id))) void refresh(); }; window.addEventListener(ENTITY_EVENT, h); return () => window.removeEventListener(ENTITY_EVENT, h); }, [id]);
+  useEffect(() => { const cur = getEntity(type, id); if (cur) setV(cur); }, [v]);
   return <>{render(v)}</>;
 }

@@ -24,7 +24,7 @@ export function AppShell({ user, children }: { user: { nombre: string; email: st
             </div>
           </header>
           <div className="flex flex-1 min-h-0">
-            <main className="flex-1 overflow-auto p-4 md:p-6">{children}</main>
+            <main className="@container min-w-0 flex-1 overflow-auto p-4 md:p-6">{children}</main>
             <CopilotPanel />
           </div>
         </div>

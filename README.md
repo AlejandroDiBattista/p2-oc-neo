@@ -174,7 +174,7 @@ Página **`/chat`** (rol ambos, en el panel). Chat con **Vercel AI SDK** (`ai`, 
 
 - **`app/api/chat/route.ts`** (Route Handler, streaming `text/event-stream`): exige sesión; crea un **cliente MCP** (`createMCPClient` + `StdioMCPTransport` de `@ai-sdk/mcp/mcp-stdio`) que **spawnea nuestro `mcp-server.ts`** (`pnpm run mcp`); obtiene `mcp.tools()`; **`streamText({ model, tools, stopWhen: stepCountIs(10) })`**; `result.toUIMessageStreamResponse()`. **No reimplementa nada**: el chat realiza **todas las funciones del sistema vía MCP** (las 27 tools = los mismos servicios).
 - **Usuario**: el MCP child recibe `MCP_USER_EMAIL = <usuario conectado>`; resuelve contra DB; verifica rol/permisos igual que la API. **No hay reglas en el chat.**
-- **Modelo**: `@ai-sdk/openai`, `openai(process.env.CHAT_MODEL ?? "gpt-4o-mini")`. Secreto en env `OPENAI_API_KEY` (nunca en repo). `CHAT_MODEL` opcional.
+- **Modelo**: `@ai-sdk/openai`, `openai(process.env.CHAT_MODEL ?? "gpt-6.2-sol")`. Secreto en env `OPENAI_API_KEY` (nunca en repo). `CHAT_MODEL` opcional.
 - **Entidades ricas**: `message.parts`; `isToolUIPart`; se renderiza **representación enriquecida** (shadcn + `money`/fecha AR) por entidad: `ProductoCard`, `ClienteCard`, `FacturaCard`, `PagoCard`, `MovimientoStockCard`, `CategoriaCard`, `UsuarioCard`, `TableroCard`, cuenta corriente. El **output MCP se desempaqueta** (`unwrapMcp` de `{content:[{type:"text",text:JSON}]}`).
 - **Sincronización con la interfaz**: **`lib/entity-store.ts`** (`useSyncExternalStore`, `upsertEntity`, `entity-updated`); `syncFromTool()` registra entidades; tras **mutaciones** `router.refresh()` revalida los Server Components; `SyncedEntity` re-fetch REST + escucha `entity-updated`; **misma fuente de verdad** (servicios/DB), mismos DTOs. (chat→app verificado; app→chat vía evento + re-fetch.)
 - Errores de tool `output-error` se muestran; acciones irreversibles requieren confirmación.
@@ -183,6 +183,6 @@ Página **`/chat`** (rol ambos, en el panel). Chat con **Vercel AI SDK** (`ai`, 
 ## API key del chat
 El chat (`/chat`) necesita un modelo. **No se ingresa en la UI ni en el repo.** Definí `OPENAI_API_KEY` como **variable de entorno**:
 
-- **Local:** en `.env` (gitignored) o en el shell: `OPENAI_API_KEY=sk-... pnpm run dev`. Hay una plantilla en `.env.example`. `CHAT_MODEL` opcional (def. `gpt-4o-mini`).
+- **Local:** en `.env` (gitignored) o en el shell: `OPENAI_API_KEY=sk-... pnpm run dev`. Hay una plantilla en `.env.example`. `CHAT_MODEL` opcional (def. `gpt-6.2-sol`).
 - **Vercel:** Project → **Settings → Environment Variables** → `OPENAI_API_KEY` (+ `CHAT_MODEL`) → redeploy.
 - Alternativa Vercel: **AI Gateway** (`AI_GATEWAY_API_KEY`); AI SDK usa provider/modelo por string. Cambiar provider = otra env + `openai(...)`→`gateway(...)`/`@ai-sdk/*`.

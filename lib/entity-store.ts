@@ -19,5 +19,27 @@ export function useEntity<T>(type: EntityType, id: string | number, fallback: T 
   return useSyncExternalStore(subscribe, () => (cache.get(key(type, id)) as T | undefined) ?? fallback, () => fallback);
 }
 
+export function getAll(type: EntityType): unknown[] {
+  const out: unknown[] = [];
+  const prefix = type + ":";
+  for (const [k, v] of cache) {
+    if (k.startsWith(prefix)) out.push(v);
+  }
+  return out;
+}
+
+export function find(type: EntityType, match: (v: unknown) => boolean): unknown[] {
+  return getAll(type).filter(match);
+}
+
 // evento para refrescar server components de Next + re-fetch de entidades
 export const ENTITY_EVENT = "entity-updated";
+
+// Colecciones sincronizadas por tipo (últimas listas traídas por tools de listado).
+const collections = new Map<EntityType, number[]>();
+
+export function setCollection(type: EntityType, ids: number[]) { collections.set(type, ids); emit(); }
+
+export function getCollection(type: EntityType): number[] { return collections.get(type) ?? []; }
+
+export function addToCollection(type: EntityType, id: number) { const ids = getCollection(type); if (!ids.includes(id)) { ids.push(id); setCollection(type, ids); } }

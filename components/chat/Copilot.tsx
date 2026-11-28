@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
-import { MessagesSquare, X } from "lucide-react";
+import { PanelRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Chat } from "@/components/chat/Chat";
 
@@ -17,19 +17,52 @@ export function CopilotProvider({ children }: { children: React.ReactNode }) {
 }
 export function useCopilot() { return useContext(Ctx); }
 
-// Botón en la barra superior para mostrar/ocultar el copiloto (opcional).
 export function CopilotToggle() {
   const { open, toggle } = useCopilot();
-  return <Button variant={open ? "default" : "ghost"} size="icon" onClick={toggle} aria-label={open ? "Ocultar copiloto" : "Mostrar copiloto"} title="Copiloto"><MessagesSquare className="h-4 w-4" /></Button>;
+  return (
+    <Button
+      id="copilot-toggle"
+      type="button"
+      variant={open ? "secondary" : "outline"}
+      aria-expanded={open}
+      aria-controls={open ? "copilot-panel" : undefined}
+      aria-label={open ? "Ocultar copiloto" : "Mostrar copiloto"}
+      onClick={toggle}
+    >
+      <PanelRight aria-hidden="true" />
+      <span className="hidden sm:inline">Copiloto</span>
+    </Button>
+  );
 }
 
-// Panel derecho. Chat integrado (AI SDK + MCP). No ocupa lugar si está cerrado.
 export function CopilotPanel() {
   const { open, setOpen } = useCopilot();
   if (!open) return null;
+
+  function close() {
+    setOpen(false);
+    document.getElementById("copilot-toggle")?.focus();
+  }
+
   return (
-    <aside className="fixed inset-0 z-50 flex w-full flex-col border-l bg-card md:static md:z-auto md:w-96 md:shrink-0">
-      <div className="flex h-12 shrink-0 items-center justify-between border-b px-3"><span className="text-sm font-semibold">Copiloto</span><Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Cerrar"><X className="h-4 w-4" /></Button></div>
+    <aside
+      id="copilot-panel"
+      aria-labelledby="copilot-title"
+      className="fixed inset-x-0 bottom-0 top-14 z-50 flex flex-col border-t bg-card lg:sticky lg:top-0 lg:z-auto lg:h-[calc(100dvh-3.5rem)] lg:w-88 lg:shrink-0 lg:self-start lg:border-t-0 lg:border-l xl:w-96 print:hidden"
+      onKeyDown={(event) => { if (event.key === "Escape") close(); }}
+    >
+      <div className="flex shrink-0 items-center gap-3 border-b bg-muted/40 px-4 py-3">
+        <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+          <PanelRight aria-hidden="true" className="size-4" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h2 id="copilot-title" className="text-sm font-semibold">Copiloto</h2>
+          <p className="text-xs text-muted-foreground">Asistente de gestión comercial</p>
+        </div>
+        <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" onClick={close} aria-label="Cerrar copiloto">
+          <X aria-hidden="true" />
+        </Button>
+      </div>
       <div className="min-h-0 flex-1"><Chat /></div>
     </aside>
   );

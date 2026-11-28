@@ -20,14 +20,14 @@ export default async function InicioPage() {
 
   return (<>
     <PageHeader title="Inicio" description="Tablero con indicadores y gráficos." />
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {kpis.map((k) => (<Card key={k.label}><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{k.label}</CardTitle></CardHeader><CardContent><div className="text-2xl font-semibold">{k.valor}</div><div className="text-xs text-muted-foreground">{k.sub}</div></CardContent></Card>))}
+    <div className="grid gap-4 @md:grid-cols-2 @5xl:grid-cols-4">
+      {kpis.map((k) => (<Card key={k.label}><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">{k.label}</CardTitle></CardHeader><CardContent><div className="text-xl font-semibold tracking-tight tabular-nums wrap-anywhere">{k.valor}</div><div className="text-xs text-muted-foreground">{k.sub}</div></CardContent></Card>))}
     </div>
-    <div className="mt-4 grid gap-4 lg:grid-cols-2">
-      <Card><CardHeader><CardTitle className="text-base">Ventas diarias (últimos 30 días)</CardTitle></CardHeader><CardContent><VentasDiariasChart data={data.ventasDiarias} /></CardContent></Card>
-      <Card><CardHeader><CardTitle className="text-base">Ventas del mes por forma de pago</CardTitle></CardHeader><CardContent><PorFormaChart data={data.porFormaDePago} /></CardContent></Card>
+    <div className="mt-4 grid gap-4 @2xl:grid-cols-2">
+      <Card className="min-w-0"><CardHeader><CardTitle className="text-base">Ventas diarias (últimos 30 días)</CardTitle></CardHeader><CardContent><div className="relative w-full"><VentasDiariasChart data={data.ventasDiarias} /></div></CardContent></Card>
+      <Card className="min-w-0"><CardHeader><CardTitle className="text-base">Ventas del mes por forma de pago</CardTitle></CardHeader><CardContent><div className="relative mx-auto w-full max-w-xs"><PorFormaChart data={data.porFormaDePago} /></div></CardContent></Card>
     </div>
-    <div className="mt-4 grid gap-4 lg:grid-cols-2">
+    <div className="mt-4 grid gap-4 @2xl:grid-cols-2">
       <Card><CardHeader><CardTitle className="text-base">5 más vendidos del mes</CardTitle></CardHeader><CardContent>
         <ul className="divide-y">{data.masVendidos.length === 0 ? <li className="py-2 text-sm text-muted-foreground">Sin datos.</li> : data.masVendidos.map((m) => <li key={m.productoId} className="flex justify-between py-2 text-sm"><span>{m.codigo} · {m.descripcion}</span><span className="text-muted-foreground">{m.unidades} u · {money(m.importe)}</span></li>)}</ul>
       </CardContent></Card>
