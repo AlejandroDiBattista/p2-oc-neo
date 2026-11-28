@@ -165,3 +165,16 @@ Conexión típica (cliente MCP):
 ```json
 { "mcpServers": { "gestion-comercial": { "command": "pnpm", "args": ["run", "mcp"], "env": { "DATABASE_URL": "file:local.db", "MCP_USER_EMAIL": "admin@ferreteria.test" } } } }
 ```
+
+
+---
+
+## Chat integrado (AI SDK + MCP)
+Página **`/chat`** (rol ambos, en el panel). Chat con **Vercel AI SDK** (`ai`, `@ai-sdk/openai`, `@ai-sdk/react`, `@ai-sdk/mcp`).
+
+- **`app/api/chat/route.ts`** (Route Handler, streaming `text/event-stream`): exige sesión; crea un **cliente MCP** (`createMCPClient` + `StdioMCPTransport` de `@ai-sdk/mcp/mcp-stdio`) que **spawnea nuestro `mcp-server.ts`** (`pnpm run mcp`); obtiene `mcp.tools()`; **`streamText({ model, tools, stopWhen: stepCountIs(10) })`**; `result.toUIMessageStreamResponse()`. **No reimplementa nada**: el chat realiza **todas las funciones del sistema vía MCP** (las 27 tools = los mismos servicios).
+- **Usuario**: el MCP child recibe `MCP_USER_EMAIL = <usuario conectado>`; resuelve contra DB; verifica rol/permisos igual que la API. **No hay reglas en el chat.**
+- **Modelo**: `@ai-sdk/openai`, `openai(process.env.CHAT_MODEL ?? "gpt-4o-mini")`. Secreto en env `OPENAI_API_KEY` (nunca en repo). `CHAT_MODEL` opcional.
+- **Entidades ricas**: `message.parts`; `isToolUIPart`; se renderiza **representación enriquecida** (shadcn + `money`/fecha AR) por entidad: `ProductoCard`, `ClienteCard`, `FacturaCard`, `PagoCard`, `MovimientoStockCard`, `CategoriaCard`, `UsuarioCard`, `TableroCard`, cuenta corriente. El **output MCP se desempaqueta** (`unwrapMcp` de `{content:[{type:"text",text:JSON}]}`).
+- **Sincronización con la interfaz**: **`lib/entity-store.ts`** (`useSyncExternalStore`, `upsertEntity`, `entity-updated`); `syncFromTool()` registra entidades; tras **mutaciones** `router.refresh()` revalida los Server Components; `SyncedEntity` re-fetch REST + escucha `entity-updated`; **misma fuente de verdad** (servicios/DB), mismos DTOs. (chat→app verificado; app→chat vía evento + re-fetch.)
+- Errores de tool `output-error` se muestran; acciones irreversibles requieren confirmación.

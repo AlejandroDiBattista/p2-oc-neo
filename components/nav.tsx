@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { LayoutDashboard, Receipt, Package, Users, UserCog, Menu, X } from "lucide-react";
+import { LayoutDashboard, Receipt, Package, Users, UserCog, Menu, X, MessagesSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,7 @@ const items = [
   { href: "/productos", label: "Productos", icon: Package, adminOnly: false },
   { href: "/clientes", label: "Clientes", icon: Users, adminOnly: false },
   { href: "/usuarios", label: "Usuarios", icon: UserCog, adminOnly: true },
+  { href: "/chat", label: "Chat", icon: MessagesSquare, adminOnly: false },
 ];
 
 export function NavList({ rol, onNavigate }: { rol: string; onNavigate?: () => void }) {

@@ -63,6 +63,7 @@ const TOOLS = [
   { name: "crear_usuario", description: "(admin)", inputSchema: { ...obj, properties: { nombre: { type: "string" }, email: { type: "string" }, rol: { type: "string" }, password: { type: "string" } }, required: ["nombre", "email", "rol", "password"] } },
   { name: "actualizar_usuario", description: "(admin)", inputSchema: { ...obj, properties: { id: { type: "number" }, data: obj }, required: ["id", "data"] } },
   { name: "reset_password", description: "(admin) Contraseña temporal.", inputSchema: { ...obj, properties: { id: { type: "number" } }, required: ["id"] } },
+  { name: "cambiar_password", description: "Cambiar la propia contraseña.", inputSchema: { ...obj, properties: { actual: { type: "string" }, nueva: { type: "string" } }, required: ["actual", "nueva"] } },
 ];
 
 async function dispatch(name: string, args: Record<string, unknown>, user: AuthUser): Promise<unknown> {
@@ -94,6 +95,7 @@ async function dispatch(name: string, args: Record<string, unknown>, user: AuthU
     case "crear_usuario": return usuariosSvc.crearUsuario(user, a);
     case "actualizar_usuario": return usuariosSvc.actualizarUsuario(user, Number(a.id), a.data);
     case "reset_password": return usuariosSvc.resetPassword(user, Number(a.id));
+    case "cambiar_password": return usuariosSvc.cambiarPassword(user, a);
     default: throw new ApiError(404, "NO_ENCONTRADO", "Tool no encontrada: " + name);
   }
 }
@@ -106,7 +108,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   try {
     const user = await resolveUser();
     const result = await dispatch(req.params.name, (req.params.arguments ?? {}) as Record<string, unknown>, user);
-    return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+    return { content: [{ type: "text", text: JSON.stringify(result ?? null, null, 2) }] };
   } catch (err) {
     const e = err instanceof ApiError ? { code: err.code, message: err.message, details: err.details } : { code: "ERROR_INTERNO", message: err instanceof Error ? err.message : String(err) };
     return { content: [{ type: "text", text: JSON.stringify({ error: e }, null, 2) }], isError: true };
